@@ -201,8 +201,8 @@ private fun SoundAndSearch(state: TvState, session: TvSession) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            VolumeButtons(session, muted = state.volume.muted)
             YouTubeSearchBar(onSearch = session::searchYouTube)
+            VolumeButtons(session, muted = state.volume.muted)
         }
     }
 }
