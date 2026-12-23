@@ -3,6 +3,7 @@ package io.github.krank56.webmote.core.internal
 import io.github.krank56.webmote.core.TvApp
 import io.github.krank56.webmote.core.TvInput
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
@@ -36,19 +37,19 @@ internal class CatalogControl(private val core: SessionCore) : Feature {
         it.socket.request("ssap://system.launcher/launch", buildJsonObject { put("id", appId) })
     }
 
-    fun searchYouTube(query: String) = core.withLink {
+    fun searchYouTube(query: String) = core.withLink { link ->
         val q = query.trim()
         if (q.isEmpty()) return@withLink
-        it.socket.request(
+        val foreground = runCatching { link.socket.request("ssap://com.webos.applicationManager/getForegroundAppInfo").string("appId") }.getOrNull()
+        if (foreground != YOUTUBE_APP_ID) {
+            runCatching { link.socket.request("ssap://system.launcher/launch", buildJsonObject { put("id", YOUTUBE_APP_ID) }) }
+            delay(2500)
+        }
+        link.socket.request(
             "ssap://system.launcher/launch",
             buildJsonObject {
-                put("id", "youtube.leanback.v4")
-                put(
-                    "params",
-                    buildJsonObject {
-                        put("contentTarget", "https://www.youtube.com/results?search_query=${java.net.URLEncoder.encode(q, Charsets.UTF_8.name())}")
-                    },
-                )
+                put("id", YOUTUBE_APP_ID)
+                put("params", buildJsonObject { put("contentTarget", "q=$q") })
             },
         )
     }
@@ -129,6 +130,8 @@ internal class CatalogControl(private val core: SessionCore) : Feature {
     }
 
     private companion object {
+        const val YOUTUBE_APP_ID = "youtube.leanback.v4"
+
         /** `largeIcon` when it's a full URL (it can be a bare file name), else `icon`. */
         fun iconUrl(launchPoint: JsonObject): String? =
             listOf("largeIcon", "icon").firstNotNullOfOrNull { key -> launchPoint.string(key)?.takeIf { it.toHttpUrlOrNull() != null } }
